@@ -1,0 +1,55 @@
+# 권한 규칙: 한 줄에 '결정 도구 패턴' 하나. 결정은 deny > ask > allow 순으로 우선한다.
+# 패턴의 *는 아무 글자(0개 이상)와 맞는다. Read의 ./는 프로젝트 폴더를 뜻한다.
+
+deny Bash rm *
+deny Bash rmdir *
+deny Bash unlink *
+deny Bash find * -delete*
+deny Bash git rm *
+deny Bash git clean *
+deny Bash git push --force*
+deny Bash git push -f*
+deny Bash git push * --force*
+deny Bash git push * -f*
+deny Bash git push * +*
+deny Bash git push --delete *
+deny Bash git push * --delete *
+deny Bash git push * :*
+deny Bash git stash drop
+deny Bash git stash drop *
+deny Bash git stash clear
+deny Bash git clean
+deny Bash git branch -D *
+deny Bash git reflog expire *
+deny Bash git reflog delete *
+deny Bash git update-ref -d *
+deny Bash git filter-branch *
+deny Bash git gc --prune*
+deny Bash sudo *
+deny Bash dd *
+deny Bash mkfs *
+deny Bash shred *
+deny Bash diskutil erase*
+deny Read ./.env
+deny Bash cat .env
+deny Bash head .env
+deny Bash tail .env
+deny Bash less .env
+deny Bash more .env
+
+ask Bash git stash pop
+ask Bash git stash pop *
+ask Bash git stash apply
+ask Bash git stash apply *
+ask Bash git reset --hard
+ask Bash git reset --hard *
+ask Bash git restore *
+ask Bash git checkout -- *
+ask Bash git checkout . *
+ask Bash git revert *
+
+allow Bash git stash
+allow Bash git stash push *
+allow Bash git stash save *
+allow Bash git stash list
+allow Bash git stash list *

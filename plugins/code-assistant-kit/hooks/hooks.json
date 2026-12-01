@@ -1,0 +1,58 @@
+{
+  "hooks": {
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/user-prompt-submit.sh\"",
+            "timeout": 10,
+            "statusMessage": "재시도 횟수 초기화 중"
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Bash|Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/permission-gate.sh\"",
+            "timeout": 10,
+            "statusMessage": "권한 규칙 검사 중"
+          }
+        ]
+      },
+      {
+        "matcher": "Bash",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/pre-bash.sh\"",
+            "timeout": 10,
+            "statusMessage": "삭제 명령 검사 중"
+          },
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/pre-bash-install.sh\"",
+            "timeout": 10,
+            "statusMessage": "설치 명령 기록 중"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "sh \"${CLAUDE_PLUGIN_ROOT}/hooks/scripts/stop.sh\"",
+            "timeout": 30,
+            "statusMessage": "페이지 규칙 검사 중"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "name": "code-assistant-kit",
+  "version": "0.1.0",
+  "description": "회사 분석 웹 페이지를 만드는 작업 도구 모음. 역할별 서브에이전트 6개(기획·조사·작성·검사·검토·기록), 새 회사 페이지를 만드는 /new-company-page 스킬, 위험한 명령을 막는 권한 규칙 훅, 응답이 끝날 때 페이지 규칙을 검사하는 훅을 담았다.",
+  "author": {
+    "name": "hahagarden"
+  },
+  "keywords": ["company-analysis", "hooks", "subagents", "permissions"]
+}
