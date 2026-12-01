@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>엔비디아 기업 분석</title>
+<style>
+  :root {
+    --bg: #f5f5f2; --surface: #ffffff; --surface-2: #fafaf8; --text: #18181b; --muted: #66666e;
+    --faint: #9a9aa2; --line: #e4e4e0; --accent: #2a62c9; --accent-soft: #e3ecfb; --neutral-mark: #c9c9cf;
+    --pos: #1f7a4d; --pos-soft: #e3f3ea; --warn: #b4531a; --warn-soft: #fbeee3; --on-accent: #ffffff;
+    --high: #b42318; --high-soft: #fbe6e4; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+    --risk-high: #581c87; --risk-mid: #9333ea; --risk-low: #d8b4fe;
+    --risk-high-bg: #6b21a8; --risk-high-ink: #ffffff; --risk-mid-bg: #e9d5ff; --risk-mid-ink: #6b21a8; --risk-low-bg: #f1eef5; --risk-low-ink: #5f5670;
+    --fs-xs: 12px; --fs-sm: 13px; --fs-md: 15px; --fs-base: 16px; --fs-lg: 18px; --fs-h2: 24px; --fs-kpi: 24px; --fs-h1: 34px; --fs-hero: 56px;
+    --s-0: 2px; --s-1: 4px; --s-2: 8px; --s-3: 12px; --s-4: 16px; --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px; --gutter-neg: -16px;
+    --card-pad: 16px; --card-gap: 24px; --card-radius: 12px; --card-border: 1px solid var(--line);
+    --radius-sm: 6px; --chart-h: 240px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #111113; --surface: #1a1a1d; --surface-2: #202024; --text: #f2f2f4; --muted: #a2a2aa;
+      --faint: #74747c; --line: #2d2d32; --accent: #7aa5f0; --accent-soft: #22304a; --neutral-mark: #4a4a52;
+      --pos: #5cc28c; --pos-soft: #1c3227; --warn: #e59a5f; --warn-soft: #3a2a1d; --on-accent: #111113;
+      --high: #f0776c; --high-soft: #3d201e; --shadow: none;
+      --risk-high: #c084fc; --risk-mid: #9333ea; --risk-low: #581c87;
+      --risk-high-bg: #c084fc; --risk-high-ink: #2e1065; --risk-mid-bg: #3b0764; --risk-mid-ink: #e9d5ff; --risk-low-bg: #2a2730; --risk-low-ink: #b3acc0;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #111113; --surface: #1a1a1d; --surface-2: #202024; --text: #f2f2f4; --muted: #a2a2aa;
+    --faint: #74747c; --line: #2d2d32; --accent: #7aa5f0; --accent-soft: #22304a; --neutral-mark: #4a4a52;
+    --pos: #5cc28c; --pos-soft: #1c3227; --warn: #e59a5f; --warn-soft: #3a2a1d; --on-accent: #111113;
+    --high: #f0776c; --high-soft: #3d201e; --shadow: none;
+    --risk-high: #c084fc; --risk-mid: #9333ea; --risk-low: #581c87;
+    --risk-high-bg: #c084fc; --risk-high-ink: #2e1065; --risk-mid-bg: #3b0764; --risk-mid-ink: #e9d5ff; --risk-low-bg: #2a2730; --risk-low-ink: #b3acc0;
+  }
+  @media (max-width: 520px) {
+    :root { --fs-hero: 44px; --fs-h1: 28px; --fs-h2: 21px; --fs-kpi: 21px; }
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; scroll-padding-top: 72px; }
+  body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", sans-serif; line-height: 1.6; font-size: var(--fs-base); -webkit-font-smoothing: antialiased; word-break: keep-all; overflow-wrap: anywhere; }
+  .wrap { max-width: 1000px; margin: 0 auto; padding: 0 var(--s-4) var(--s-8); }
+  p { margin: 0; }
+  ul { margin: 0; padding-left: var(--s-4); }
+  li + li { margin-top: var(--s-1); }
+  sup a.ref { color: var(--accent); text-decoration: none; font-size: var(--fs-xs); font-weight: 600; }
+  sup a.ref:hover { text-decoration: underline; }
+  sup + sup::before { content: ","; color: var(--accent); font-size: var(--fs-xs); }
+  .up { color: var(--pos); }
+  .down { color: var(--high); }
+  .muted { color: var(--muted); font-size: var(--fs-sm); }
+
+  /* 카드: 공통 스타일 */
+  .cards { display: grid; gap: var(--card-gap); }
+  .cards.cols-2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); }
+  .cards.kpis { grid-template-columns: repeat(auto-fit, minmax(min(100%, 130px), 1fr)); }
+  .card { background: var(--surface); border: var(--card-border); border-radius: var(--card-radius); box-shadow: var(--shadow); padding: var(--card-pad); min-width: 0; }
+  .card-title { display: block; font-size: var(--fs-md); margin-bottom: var(--s-2); }
+
+  /* 헤더 */
+  header { padding: var(--s-7) 0 var(--s-5); }
+  .eyebrow { display: flex; gap: var(--s-2); align-items: center; color: var(--muted); font-size: var(--fs-sm); }
+  .ticker { font-weight: 700; color: var(--text); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-sm); padding: 0 var(--s-2); }
+  h1 { font-size: var(--fs-h1); line-height: 1.2; margin: var(--s-3) 0 var(--s-2); letter-spacing: -.02em; }
+  .lede { font-size: var(--fs-lg); color: var(--muted); margin-bottom: var(--s-5); }
+  .hero { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: var(--s-5); align-items: end; }
+  .hero-value { font-size: var(--fs-hero); font-weight: 800; line-height: 1.1; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
+  .hero-side { display: grid; grid-template-columns: 1fr 1fr; gap: var(--s-4); margin: 0; }
+  .hero-side dt { color: var(--muted); font-size: var(--fs-sm); }
+  .hero-side dd { margin: 0; }
+  .hero-side .v { font-size: var(--fs-kpi); font-weight: 700; font-variant-numeric: tabular-nums; }
+
+  /* 내비게이션: color-mix 미지원 브라우저는 단색 배경 */
+  nav { position: sticky; top: 0; z-index: 5; margin: 0 var(--gutter-neg); padding: var(--s-2) var(--s-4); background: var(--bg); background: color-mix(in srgb, var(--bg) 88%, transparent); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+  nav .links { display: flex; flex-wrap: wrap; gap: var(--s-1); }
+  nav a { font-size: var(--fs-sm); color: var(--muted); text-decoration: none; padding: var(--s-1) var(--s-3); border-radius: 999px; }
+  nav a:hover { color: var(--text); background: var(--surface); }
+  nav a.gap { color: var(--warn); }
+
+  /* 대주제 > 소주제 > 카드 제목 순으로 글자 크기를 줄인다 */
+  section { margin-top: var(--s-8); }
+  .sec-head { display: flex; align-items: baseline; gap: var(--s-3); }
+  .sec-head .idx { font-size: var(--fs-sm); font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+  h2 { font-size: var(--fs-h2); margin: 0; letter-spacing: -.02em; }
+  .summary { font-size: var(--fs-base); color: var(--muted); margin-top: var(--s-2); }
+  h3 { font-size: var(--fs-lg); font-weight: 700; margin: var(--s-6) 0 var(--s-3); }
+
+  /* 개요 */
+  .stack { display: flex; gap: var(--s-0); height: 28px; border-radius: var(--radius-sm); overflow: hidden; }
+  .stack span { min-width: 0; }
+  .stack .dc { background: var(--accent); }
+  .stack .edge { background: var(--neutral-mark); }
+  .legend { display: flex; flex-wrap: wrap; gap: var(--s-1) var(--s-4); margin-top: var(--s-2); }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: var(--s-1); }
+  .contrib { display: grid; gap: var(--s-2); margin-bottom: var(--s-3); }
+  .contrib-row { display: grid; grid-template-columns: 88px 1fr 48px; gap: var(--s-2); align-items: center; font-size: var(--fs-sm); }
+  .contrib-row .track { height: 12px; background: var(--surface-2); border-radius: 4px; }
+  .contrib-row .fill { height: 100%; border-radius: 0 4px 4px 0; }
+  .contrib-row .v { text-align: right; font-variant-numeric: tabular-nums; font-weight: 600; }
+
+  /* 재무 */
+  .kpi .label { font-size: var(--fs-sm); color: var(--muted); }
+  .kpi .value { font-size: var(--fs-kpi); font-weight: 700; font-variant-numeric: tabular-nums; }
+  .pill { display: inline-block; font-size: var(--fs-xs); font-weight: 600; color: var(--muted); }
+  .table-scroll { overflow-x: auto; }
+  .tbl { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); font-variant-numeric: tabular-nums; }
+  .tbl th, .tbl td { padding: var(--s-2) var(--s-1); text-align: right; border-bottom: 1px solid var(--line); vertical-align: top; }
+  .tbl th:first-child, .tbl td:first-child { text-align: left; padding-left: 0; }
+  .tbl thead th { color: var(--muted); font-weight: 600; }
+  .tbl.text td, .tbl.text th { text-align: left; }
+  .tbl.text td:not(:last-child) { color: var(--muted); }
+
+  .chart-wrap { position: relative; }
+  .chart { width: 100%; height: var(--chart-h); display: block; touch-action: pan-y; outline: none; }
+  .chart:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; border-radius: var(--radius-sm); }
+  .chart .grid { stroke: var(--line); stroke-width: 1; }
+  .chart .base { stroke: var(--faint); stroke-width: 1; }
+  .chart .axis { fill: var(--muted); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+  .chart .area { fill: url(#area-fill); }
+  .chart .line { fill: none; stroke: var(--accent); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .chart .dot { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+  .chart .lbl { fill: var(--text); font-size: var(--fs-xs); font-weight: 600; font-variant-numeric: tabular-nums; }
+  .chart .cross { stroke: var(--faint); stroke-width: 1; }
+  .chart .focus { fill: var(--accent); stroke: var(--surface); stroke-width: 2.5; }
+  .chart .hover-only { opacity: 0; transition: opacity .12s; }
+  .chart.active .hover-only { opacity: 1; }
+  .tip { position: absolute; pointer-events: none; background: var(--text); color: var(--bg); font-size: var(--fs-xs); line-height: 1.4; padding: var(--s-1) var(--s-2); border-radius: var(--radius-sm); white-space: nowrap; opacity: 0; transition: opacity .12s; }
+  .tip b { font-size: var(--fs-md); font-variant-numeric: tabular-nums; }
+  .tip.show { opacity: 1; }
+  .period { margin: var(--s-2) 0; }
+  details { margin-top: var(--s-2); font-size: var(--fs-sm); color: var(--muted); }
+  summary { cursor: pointer; width: fit-content; }
+  details table { margin-top: var(--s-2); border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  details td, details th { padding: var(--s-1) var(--s-4) var(--s-1) 0; text-align: left; border-bottom: 1px solid var(--line); font-weight: 400; }
+
+  /* 뉴스 */
+  .news time { display: block; font-size: var(--fs-sm); color: var(--muted); font-variant-numeric: tabular-nums; }
+  .news strong { display: block; font-size: var(--fs-md); margin: var(--s-1) 0; }
+
+  /* 리스크 */
+  .risk[data-level="high"] { --level: var(--risk-high); }
+  .risk[data-level="mid"] { --level: var(--risk-mid); }
+  .risk[data-level="low"] { --level: var(--risk-low); }
+  .risk::before { content: ""; display: block; width: 32px; height: 4px; border-radius: 2px; background: var(--level); margin-bottom: var(--s-3); }
+  .risk-head { display: flex; justify-content: space-between; gap: var(--s-3); align-items: flex-start; margin-bottom: var(--s-2); }
+  .risk-head strong { font-size: var(--fs-md); line-height: 1.45; }
+  .tag { flex: none; font-size: var(--fs-xs); font-weight: 600; padding: var(--s-0) var(--s-2); border-radius: 999px; }
+  .tag[data-level="high"] { background: var(--risk-high-bg); color: var(--risk-high-ink); }
+  .tag[data-level="mid"] { background: var(--risk-mid-bg); color: var(--risk-mid-ink); }
+  .tag[data-level="low"] { background: var(--risk-low-bg); color: var(--risk-low-ink); }
+  .risk-scale { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s-2); margin-bottom: var(--s-3); color: var(--muted); font-size: var(--fs-sm); }
+
+  /* 빠진 자료 */
+  #missing .sec-head .idx { color: var(--warn); }
+
+  /* 푸터 */
+  footer { margin-top: var(--s-8); padding-top: var(--s-5); border-top: 1px solid var(--line); font-size: var(--fs-sm); color: var(--muted); }
+  footer h2 { font-size: var(--fs-md); color: var(--text); }
+  footer ol { padding-left: var(--s-5); margin: var(--s-2) 0 var(--s-4); columns: 2; column-gap: var(--s-6); }
+  footer li { break-inside: avoid; }
+  footer a { color: var(--accent); }
+  .asof { font-variant-numeric: tabular-nums; }
+
+  @media (max-width: 600px) {
+    footer ol { columns: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="eyebrow"><span class="ticker">NVDA</span>기업 분석 · NASDAQ</div>
+    <h1>NVIDIA</h1>
+    <p class="lede">3분기 매출은 두 배가 됐지만, CEO 사임·복귀와 중국 판매 중단이 겹친 11월에 주가는 25% 넘게 내렸다.</p>
+    <div class="card hero">
+      <div>
+        <div class="muted">주가 · 11월 30일 종가<sup><a class="ref" href="#src-1">1</a></sup></div>
+        <div class="hero-value">$152.55</div>
+        <div class="muted"><span class="down">10월 말 대비 −25.5%</span> · 계산</div>
+      </div>
+      <dl class="hero-side">
+        <div><dt>데이터센터 매출 성장<sup><a class="ref" href="#src-2">2</a></sup></dt><dd class="v up">+110%</dd><dd class="muted">3분기, 전년 대비</dd></div>
+        <div><dt>4분기 매출 전망<sup><a class="ref" href="#src-2">2</a></sup></dt><dd class="v">$130.0B</dd><dd class="muted">중국 데이터센터 0 가정</dd></div>
+      </dl>
+    </div>
+  </header>
+
+  <nav aria-label="목차">
+    <div class="links">
+      <a href="#overview">개요</a>
+      <a href="#financials">재무 요약</a>
+      <a href="#peers">경쟁사 비교</a>
+      <a href="#news">최근 뉴스</a>
+      <a href="#risks">리스크</a>
+      <a href="#missing" class="gap">빠진 자료</a>
+    </div>
+  </nav>
+
+  <section id="overview">
+    <div class="sec-head"><span class="idx">01</span><h2>개요</h2></div>
+    <p class="summary">매출의 93%가 데이터센터이고, 1년간 늘어난 매출의 96%도 데이터센터에서 나왔다.<sup><a class="ref" href="#src-2">2</a></sup></p>
+    <h3>FY2027 3분기 매출 1,158억 달러</h3>
+    <div class="cards cols-2">
+      <div class="card">
+        <strong class="card-title">부문별 구성</strong>
+        <div class="stack" role="img" aria-label="데이터센터 1,076억 달러 92.9퍼센트, 엣지 컴퓨팅 82억 달러 7.1퍼센트">
+          <span class="dc" style="flex:1076"></span>
+          <span class="edge" style="flex:82"></span>
+        </div>
+        <div class="legend muted"><span><i style="background:var(--accent)"></i>데이터센터 1,076억 달러(92.9%)</span><span><i style="background:var(--neutral-mark)"></i>엣지 컴퓨팅 82억 달러(7.1%)</span></div>
+      </div>
+      <div class="card">
+        <strong class="card-title">1년간 증가분 약 588억 달러의 출처</strong>
+        <div class="contrib">
+          <div class="contrib-row"><span>데이터센터</span><div class="track"><div class="fill" style="width:96%;background:var(--accent)"></div></div><span class="v">564억</span></div>
+          <div class="contrib-row"><span>엣지 컴퓨팅</span><div class="track"><div class="fill" style="width:4%;background:var(--neutral-mark)"></div></div><span class="v">24억</span></div>
+        </div>
+        <p class="muted">전년 동기 매출을 회사가 밝힌 성장률로 역산(달러). 회계연도는 1월 말에 끝난다.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="financials">
+    <div class="sec-head"><span class="idx">02</span><h2>재무 요약</h2></div>
+    <p class="summary">3분기 매출 +103%, 영업이익률 67%로 이익과 현금이 함께 늘었다.<sup><a class="ref" href="#src-2">2</a></sup></p>
+    <h3>FY2027 3분기 (2026년 10월 25일 마감)</h3>
+    <div class="cards kpis">
+      <div class="card kpi"><div class="label">매출<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value">$115.8B</div><span class="pill up">전년 대비 +103%</span></div>
+      <div class="card kpi"><div class="label">데이터센터<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value up">$107.6B</div><span class="pill up">전년 대비 +110%</span></div>
+      <div class="card kpi"><div class="label">매출총이익률<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value">74.8%</div><span class="pill">GAAP</span></div>
+      <div class="card kpi"><div class="label">영업이익<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value">$77.5B</div><span class="pill up">전년 대비 +115%</span></div>
+      <div class="card kpi"><div class="label">순이익<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value">$65.3B</div><span class="pill up">전년 대비 +105%</span></div>
+      <div class="card kpi"><div class="label">잉여현금흐름<sup><a class="ref" href="#src-2">2</a></sup></div><div class="value">$43.8B</div><span class="pill">영업현금흐름 $48.3B</span></div>
+    </div>
+    <h3>4분기 전망</h3>
+    <div class="cards">
+      <div class="card">
+        <ul>
+          <li>매출 <b>1,300억 달러 ±3%</b>: 한 주 긴 분기, 중국 데이터센터 매출 0 가정<sup><a class="ref" href="#src-2">2</a></sup></li>
+          <li>매출총이익률 71~72%로 3분기보다 낮다. 3분기에도 Rubin 초기 생산으로 전분기보다 소폭 내렸다.<sup><a class="ref" href="#src-3">3</a></sup></li>
+        </ul>
+      </div>
+    </div>
+    <h3>연간 매출 (1월 말 결산)</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="table-scroll">
+          <table class="tbl">
+            <thead><tr><th>회계연도</th><th>매출</th><th>전년 대비</th></tr></thead>
+            <tbody>
+              <tr><td>FY2024</td><td>$60.9B<sup><a class="ref" href="#src-4">4</a></sup></td><td>—</td></tr>
+              <tr><td>FY2025</td><td>$130.5B<sup><a class="ref" href="#src-4">4</a></sup></td><td class="up">+114%</td></tr>
+              <tr><td>FY2026</td><td>$215.9B<sup><a class="ref" href="#src-5">5</a></sup></td><td class="up">+65%</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+    <h3>주가 변동 (NVDA, 달러)</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="chart-wrap">
+          <svg id="price-chart" class="chart" tabindex="0" role="img" aria-label="NVDA 2025년 12월 말부터 2026년 11월 말까지 월말 종가. 9월 말 228.38달러 고점, 11월 말 152.55달러."></svg>
+          <div id="tip" class="tip" role="status" aria-live="polite"></div>
+        </div>
+        <p class="period muted">기간: 2025년 12월 말 ~ 2026년 11월 말. 각 점은 그 달 마지막 거래일 종가.<sup><a class="ref" href="#src-6">6</a></sup><sup><a class="ref" href="#src-7">7</a></sup><sup><a class="ref" href="#src-1">1</a></sup><sup><a class="ref" href="#src-8">8</a></sup></p>
+        <ul class="muted">
+          <li>9월 말 고점 → 11월 말 33.2% 하락(계산)</li>
+          <li>2025년 말 대비 18.2% 하락(계산)</li>
+        </ul>
+        <details>
+          <summary>표로 보기</summary>
+          <table id="price-table"><tbody></tbody></table>
+        </details>
+      </div>
+    </div>
+  </section>
+
+  <section id="peers">
+    <div class="sec-head"><span class="idx">03</span><h2>경쟁사 비교</h2></div>
+    <p class="summary">성장률은 Broadcom AI 반도체(+221%)가 가장 높지만, 매출 규모는 NVIDIA가 6배 이상 크다.<sup><a class="ref" href="#src-2">2</a></sup><sup><a class="ref" href="#src-9">9</a></sup></p>
+    <h3>데이터센터·AI 매출과 수익성</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="table-scroll">
+          <table class="tbl">
+            <thead><tr><th>회사</th><th>분기 마감</th><th>데이터센터·AI 매출</th><th>전년 대비</th><th>매출총이익률</th></tr></thead>
+            <tbody>
+              <tr><td>NVIDIA</td><td>10/25</td><td>$107.6B<sup><a class="ref" href="#src-2">2</a></sup></td><td>+110%</td><td>74.8%</td></tr>
+              <tr><td>Broadcom</td><td>8/2</td><td>$16.7B<sup><a class="ref" href="#src-9">9</a></sup></td><td>+221%</td><td>미확인</td></tr>
+              <tr><td>AMD</td><td>9/26</td><td>$8.5B<sup><a class="ref" href="#src-10">10</a></sup><sup><a class="ref" href="#src-11">11</a></sup></td><td>+97%</td><td>54%</td></tr>
+              <tr><td>Intel</td><td>9월 말</td><td>$7.3B<sup><a class="ref" href="#src-12">12</a></sup></td><td>+78%</td><td>43%</td></tr>
+              <tr><td>Marvell</td><td>8/1</td><td>$2.2B<sup><a class="ref" href="#src-13">13</a></sup></td><td>+46%</td><td>53.1%</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="period muted">기간: 회사별 가장 최근 발표 분기(2026년). 마감일이 최대 12주 다르다.</p>
+        <p class="muted">매출총이익률은 회사 전체 GAAP 기준.</p>
+      </div>
+    </div>
+    <h3>비교할 때 주의점</h3>
+    <div class="cards">
+      <div class="card">
+        <ul class="muted">
+          <li>Broadcom은 AI 반도체 매출만, 나머지는 데이터센터 부문 전체 매출이다.</li>
+          <li>Broadcom·Marvell은 고객사 맞춤형 칩, AMD·Intel은 범용 칩이 중심이다.</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="news">
+    <div class="sec-head"><span class="idx">04</span><h2>최근 뉴스</h2></div>
+    <p class="summary">11월에 CEO 사임과 복귀, 중국 판매 중단, 수출 통제 강화가 이어졌다.</p>
+    <h3>2026년 11월, 최신순</h3>
+    <div class="cards news">
+      <div class="card"><time>2026-11-30</time><strong>중국 기업의 해외 우회 임대 차단 규정을 전 세계에 적용</strong><span class="muted">최고준법책임자 직책을 새로 만들었고, Huang은 상원 청문회를 앞두고 있다.<sup><a class="ref" href="#src-14">14</a></sup><sup><a class="ref" href="#src-15">15</a></sup></span></div>
+      <div class="card"><time>2026-11-23</time><strong>Jensen Huang, CEO 복귀</strong><span class="muted">이사회 만장일치 결정이며, 정부 조사에는 계속 협조한다고 밝혔다.<sup><a class="ref" href="#src-16">16</a></sup></span></div>
+      <div class="card"><time>2026-11-20</time><strong>상무부, H200 약 58만 개 대중국 판매 승인 문서 공개</strong><span class="muted">하원 위원회가 공개한 5월 문서로, 실제 출하량과는 다르다.<sup><a class="ref" href="#src-17">17</a></sup></span></div>
+      <div class="card"><time>2026-11-17</time><strong>3분기 실적 발표, 중국 H200 판매 중단</strong><span class="muted">4분기 전망에서 중국 데이터센터 매출을 빼고 계산했다.<sup><a class="ref" href="#src-2">2</a></sup><sup><a class="ref" href="#src-18">18</a></sup></span></div>
+      <div class="card"><time>2026-11-12</time><strong>Jensen Huang, CEO 사임</strong><span class="muted">사생활 관련 보도 뒤 물러났고, CFO Colette Kress가 임시 CEO를 겸했다.<sup><a class="ref" href="#src-19">19</a></sup><sup><a class="ref" href="#src-20">20</a></sup></span></div>
+    </div>
+  </section>
+
+  <section id="risks">
+    <div class="sec-head"><span class="idx">05</span><h2>리스크</h2></div>
+    <p class="summary">위험도 높음 2건, 중간 2건, 낮음 1건이다.</p>
+    <h3>항목별 위험도</h3>
+    <p class="risk-scale">위험도 <span class="tag" data-level="high">높음</span><span class="tag" data-level="mid">중간</span><span class="tag" data-level="low">낮음</span></p>
+    <div class="cards cols-2">
+      <div class="card risk" data-level="high">
+        <div class="risk-head"><strong>경영진 불확실성과 정부 조사</strong><span class="tag" data-level="high">높음</span></div>
+        <ul class="muted"><li>CEO가 사임 11일 만에 복귀, 조사 범위는 공시되지 않았다.<sup><a class="ref" href="#src-16">16</a></sup></li><li>상원 은행위원회 청문회 예정<sup><a class="ref" href="#src-14">14</a></sup></li></ul>
+      </div>
+      <div class="card risk" data-level="high">
+        <div class="risk-head"><strong>중국 데이터센터 매출 소멸</strong><span class="tag" data-level="high">높음</span></div>
+        <ul class="muted"><li>3분기 중국 Hopper 출하 24억 달러, 4분기 전망은 0<sup><a class="ref" href="#src-3">3</a></sup><sup><a class="ref" href="#src-2">2</a></sup></li><li>상무부가 해외 우회 임대까지 막는 중<sup><a class="ref" href="#src-21">21</a></sup></li></ul>
+      </div>
+      <div class="card risk" data-level="mid">
+        <div class="risk-head"><strong>신제품 전환기 이익률 하락</strong><span class="tag" data-level="mid">중간</span></div>
+        <p class="muted">4분기 매출총이익률 전망 71~72%로 3분기 74.8%보다 약 3%p 낮다.<sup><a class="ref" href="#src-3">3</a></sup></p>
+      </div>
+      <div class="card risk" data-level="mid">
+        <div class="risk-head"><strong>데이터센터 한 부문 의존</strong><span class="tag" data-level="mid">중간</span></div>
+        <p class="muted">매출의 92.9%가 데이터센터라 AI 투자 경기에 실적이 함께 움직인다.<sup><a class="ref" href="#src-2">2</a></sup></p>
+      </div>
+      <div class="card risk" data-level="low">
+        <div class="risk-head"><strong>맞춤형 AI 칩 성장</strong><span class="tag" data-level="low">낮음</span></div>
+        <p class="muted">Broadcom AI 매출이 3배로 늘었지만 규모는 NVIDIA 데이터센터의 약 16%다.<sup><a class="ref" href="#src-9">9</a></sup></p>
+      </div>
+    </div>
+  </section>
+
+  <section id="missing">
+    <div class="sec-head"><span class="idx">!</span><h2>빠진 자료</h2></div>
+    <p class="summary">판단에 필요한 자료 6개가 없거나 확정되지 않았다.</p>
+    <h3>항목별 이유와 영향</h3>
+    <div class="cards">
+      <div class="card">
+        <div class="table-scroll">
+          <table class="tbl text">
+            <thead><tr><th>항목</th><th>이유</th><th>판단 영향</th></tr></thead>
+            <tbody>
+              <tr><td>게이밍 등 세부 매출</td><td>확인한 3분기 자료에는 두 부문만 있음</td><td>소비자용 수요를 따로 볼 수 없음</td></tr>
+              <tr><td>정부 조사 범위</td><td>공시에 조사 내용 없음</td><td>경영 리스크 크기 추정 불가</td></tr>
+              <tr><td>11월 일별 주가</td><td>출처마다 일별 값이 다름</td><td>사임·복귀 당일 주가 영향을 표시하지 않음</td></tr>
+              <tr><td>1~7월 월말 종가</td><td>한 출처만 확인, 출처 내 차이 최대 0.4달러</td><td>차트 모양에는 영향 거의 없음</td></tr>
+              <tr><td>Broadcom 매출총이익률</td><td>보도된 75%가 GAAP인지 확인 못 함</td><td>경쟁사 이익률 비교가 4곳으로 줄어듦</td></tr>
+              <tr><td>Marvell 최근 분기</td><td>10월 마감 분기 발표 전</td><td>비교 시점이 NVIDIA보다 12주 이름</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <footer>
+    <h2>출처</h2>
+    <ol>
+      <li id="src-1">NVIDIA IR, 주가 차트 — <a href="https://investor.nvidia.com/stock-info/stock-quote-and-chart/default.aspx">investor.nvidia.com</a></li>
+      <li id="src-2">NVIDIA, FY2027 3분기 실적 발표(8-K), 2026-11-17 — <a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581026000088/q3fy27pr.htm">sec.gov</a></li>
+      <li id="src-3">NVIDIA, FY2027 3분기 CFO 코멘터리 — <a href="https://www.marketscreener.com/news/nvidia-third-quarter-2027-cfo-commentary-ce785edcdc81f420">marketscreener.com</a></li>
+      <li id="src-4">NVIDIA, FY2025 4분기 실적 발표(8-K), 2025-02-26 — <a href="https://www.sec.gov/Archives/edgar/data/1045810/000104581025000021/q4fy25pr.htm">sec.gov</a></li>
+      <li id="src-5">NVIDIA, FY2026 4분기 실적 발표, 2026-02-25 — <a href="https://investor.nvidia.com/news/press-release-details/2026/NVIDIA-Announces-Financial-Results-for-Fourth-Quarter-and-Fiscal-2026/default.aspx">investor.nvidia.com</a></li>
+      <li id="src-6">FinancialContent, 일별 주가 — <a href="https://www.financialcontent.com/quote/NQ:NVDA/historical">financialcontent.com</a></li>
+      <li id="src-7">StatMuse, 월별 주가 — <a href="https://www.statmuse.com/money/ask/nvda-stock-price-monthly">statmuse.com</a></li>
+      <li id="src-8">Investing.com, 일별 주가 — <a href="https://www.investing.com/equities/nvidia-corp-historical-data">investing.com</a></li>
+      <li id="src-9">Broadcom, FY2026 3분기 실적 발표(8-K), 2026-09 — <a href="https://www.sec.gov/Archives/edgar/data/0001730168/000173016826000076/avgo-08022026x8kxex99.htm">sec.gov</a></li>
+      <li id="src-10">AMD, 2026년 3분기 실적 발표(8-K) — <a href="https://www.sec.gov/Archives/edgar/data/0000002488/000000248826000188/q32026991.htm">sec.gov</a></li>
+      <li id="src-11">Jon Peddie Research, AMD 3분기 — <a href="https://www.jonpeddie.com/news/amd-reports-third-quarter-revenue-of-13-4-billion-up-45-y-y/">jonpeddie.com</a></li>
+      <li id="src-12">Intel, 2026년 3분기 실적 발표, 2026-10-29 — <a href="https://finviz.com/news/412059/intel-reports-third-quarter-2026-financial-results">finviz.com</a></li>
+      <li id="src-13">Marvell, FY2027 2분기 실적 발표, 2026-08-27 — <a href="https://investor.marvell.com/news-events/press-releases/detail/1031/mar">investor.marvell.com</a></li>
+      <li id="src-14">The Washington Times, 2026-11-30 — <a href="https://www.washingtontimes.com/news/2026/nov/30/nvidia-tightens-export-controls-chips-jensen-huang-faces-congress/">washingtontimes.com</a></li>
+      <li id="src-15">New Straits Times, 2026-11 — <a href="https://www.nst.com.my/business/corporate/2026/11/1589644/nvidia-tightens-export-controls-ahead-huangs-congress-grilling">nst.com.my</a></li>
+      <li id="src-16">NVIDIA, CEO 복귀 공시(8-K), 2026-11-23 — <a href="https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000090/nov23pressrelease.htm">sec.gov</a></li>
+      <li id="src-17">The Washington Post, 2026-11-20 — <a href="https://www.washingtonpost.com/technology/2026/11/20/officials-approved-sale-580000-nvidia-chips-chinese-companies/">washingtonpost.com</a></li>
+      <li id="src-18">TechCrunch, 2026-11-17 — <a href="https://techcrunch.com/2026/11/17/nvidia-is-abandoning-china-after-jensen-huangs-ouster/">techcrunch.com</a></li>
+      <li id="src-19">NVIDIA, CEO 교체 공시(8-K), 2026-11-12 — <a href="https://www.sec.gov/Archives/edgar/data/0001045810/000104581026000082/nvidiaannouncesceotransiti.htm">sec.gov</a></li>
+      <li id="src-20">CNN, 2026-11-12 — <a href="https://www.cnn.com/2026/11/12/tech/jensen-huang-nvidia-resigns">cnn.com</a></li>
+      <li id="src-21">CNBC, 2026-11-16 — <a href="https://www.cnbc.com/2026/11/16/nvidia-commerce-china-lutnick.html">cnbc.com</a></li>
+    </ol>
+    <p class="asof">작성 시점 2026-12-01 · 자료 기준일: 분기 실적 2026-10-25(FY2027 3분기 마감), 연간 실적 2026-01-25(FY2026 마감), 경쟁사 분기 실적 2026년 8~9월 마감, 주가 2026-11-30 종가, 뉴스·리스크 2026-11-30까지</p>
+  </footer>
+</div>
+<script>
+  (function () {
+    var pts = [
+      ['2025년 12월 말', 186.50], ['1월 말', 190.68], ['2월 말', 176.78], ['3월 말', 174.20],
+      ['4월 말', 199.11], ['5월 말', 210.66], ['6월 말', 199.87], ['7월 말', 200.53],
+      ['8월 말', 220.78], ['9월 말', 228.38], ['10월 말', 204.64], ['11월 말', 152.55]
+    ];
+    var axisLabels = ['12월', '1월', '2월', '3월', '4월', '5월', '6월', '7월', '8월', '9월', '10월', '11월'];
+    var LO = 140, HI = 240, TICKS = [150, 175, 200, 225];
+    var L = 40, R = 16, T = 24, B = 28;
+    // 값 라벨을 붙일 점: 시작, 고점, 마지막
+    var LABELED = [0, 9, 11];
+
+    var tbody = document.querySelector('#price-table tbody');
+    pts.forEach(function (p) {
+      var tr = document.createElement('tr');
+      tr.innerHTML = '<th scope="row">' + p[0] + '</th><td>$' + p[1].toFixed(2) + '</td>';
+      tbody.appendChild(tr);
+    });
+
+    var svg = document.getElementById('price-chart');
+    var tip = document.getElementById('tip');
+    var W = 0, H = 0, step = 0, current = -1;
+    var x = function (i) { return L + i * step; };
+    var y = function (v) { return T + (HI - v) * (H - T - B) / (HI - LO); };
+
+    // viewBox를 실제 표시 폭과 같게 다시 그려서, 좁은 화면에서도 글자 크기가 줄지 않게 한다
+    function draw() {
+      W = Math.round(svg.getBoundingClientRect().width);
+      H = Math.round(svg.getBoundingClientRect().height);
+      if (!W || !H) return;
+      step = (W - L - R) / (pts.length - 1);
+      svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+      var every = W < 480 ? 2 : 1;
+      var line = pts.map(function (p, i) { return x(i).toFixed(1) + ',' + y(p[1]).toFixed(1); });
+      var out = '<defs><linearGradient id="area-fill" x1="0" y1="0" x2="0" y2="1">' +
+        '<stop offset="0" style="stop-color:var(--accent);stop-opacity:.22"/>' +
+        '<stop offset="1" style="stop-color:var(--accent);stop-opacity:0"/></linearGradient></defs>';
+      TICKS.forEach(function (t) {
+        out += '<line class="grid" x1="' + L + '" x2="' + (W - R) + '" y1="' + y(t) + '" y2="' + y(t) + '"/>' +
+          '<text class="axis" x="' + (L - 6) + '" y="' + (y(t) + 4) + '" text-anchor="end">' + t + '</text>';
+      });
+      out += '<line class="base" x1="' + L + '" x2="' + (W - R) + '" y1="' + (H - B) + '" y2="' + (H - B) + '"/>';
+      out += '<path class="area" d="M' + line.join(' L') + ' L' + x(pts.length - 1) + ',' + (H - B) + ' L' + L + ',' + (H - B) + ' Z"/>';
+      out += '<polyline class="line" points="' + line.join(' ') + '"/>';
+      LABELED.forEach(function (i) {
+        var anchor = i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle';
+        out += '<circle class="dot" cx="' + x(i) + '" cy="' + y(pts[i][1]) + '" r="4.5"/>' +
+          '<text class="lbl" x="' + x(i) + '" y="' + (y(pts[i][1]) - 10) + '" text-anchor="' + anchor + '">' + pts[i][1].toFixed(2) + '</text>';
+      });
+      axisLabels.forEach(function (s, i) {
+        if ((pts.length - 1 - i) % every) return;
+        var anchor = i === 0 ? 'start' : i === pts.length - 1 ? 'end' : 'middle';
+        out += '<text class="axis" x="' + x(i) + '" y="' + (H - 8) + '" text-anchor="' + anchor + '">' + s + '</text>';
+      });
+      out += '<line id="cross" class="cross hover-only" x1="0" x2="0" y1="' + T + '" y2="' + (H - B) + '"/>' +
+        '<circle id="focus" class="focus hover-only" r="6" cx="0" cy="0"/>';
+      svg.innerHTML = out;
+      if (current >= 0) show(current);
+    }
+
+    function show(i) {
+      current = i;
+      var cx = x(i), cy = y(pts[i][1]);
+      var cross = document.getElementById('cross'), focus = document.getElementById('focus');
+      cross.setAttribute('x1', cx); cross.setAttribute('x2', cx);
+      focus.setAttribute('cx', cx); focus.setAttribute('cy', cy);
+      svg.classList.add('active');
+      var prev = i > 0 ? pts[i][1] / pts[i - 1][1] - 1 : null;
+      var chg = prev === null ? '' : ' <span>' + (prev >= 0 ? '+' : '−') + Math.abs(prev * 100).toFixed(1) + '%</span>';
+      tip.innerHTML = pts[i][0] + ' 종가<br><b>$' + pts[i][1].toFixed(2) + '</b>' + chg;
+      tip.style.left = cx + 'px';
+      tip.style.top = cy + 'px';
+      // 양 끝에서는 툴팁이 차트 밖으로 나가지 않도록 기준점을 이동한다
+      var tx = i <= 1 ? '-10%' : i >= pts.length - 2 ? '-90%' : '-50%';
+      tip.style.transform = 'translate(' + tx + ', calc(-100% - 14px))';
+      tip.classList.add('show');
+    }
+    function hide() { current = -1; svg.classList.remove('active'); tip.classList.remove('show'); }
+
+    svg.addEventListener('pointermove', function (e) {
+      var local = e.clientX - svg.getBoundingClientRect().left;
+      show(Math.max(0, Math.min(pts.length - 1, Math.round((local - L) / step))));
+    });
+    svg.addEventListener('pointerleave', hide);
+    svg.addEventListener('blur', hide);
+    svg.addEventListener('keydown', function (e) {
+      if (e.key === 'ArrowRight') { show(Math.min(pts.length - 1, current + 1)); e.preventDefault(); }
+      else if (e.key === 'ArrowLeft') { show(Math.max(0, current < 0 ? pts.length - 1 : current - 1)); e.preventDefault(); }
+      else if (e.key === 'Escape') { hide(); }
+    });
+
+    draw();
+    if (window.ResizeObserver) new ResizeObserver(draw).observe(svg);
+    else window.addEventListener('resize', draw);
+  })();
+</script>
+</body>
+</html>

@@ -1,0 +1,3 @@
+# 페이지 파일 이름  비교할 회사 이름(공백으로 구분)
+google-analysis.html Alphabet Microsoft Amazon Meta Oracle
+nvidia-analysis.html NVIDIA AMD Broadcom Intel Marvell

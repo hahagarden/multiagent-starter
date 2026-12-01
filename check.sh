@@ -15,11 +15,13 @@ done
 awk '/<section id="financials"/,/<\/section>/' "$f" | grep -q '<svg' || bad "재무 요약에 차트 없음"
 awk '/<section id="financials"/,/<\/section>/' "$f" | grep -q '기간:' || bad "차트 기간 표기 없음"
 
-# 경쟁사 비교: 표, 회사 5곳 이름, 기간 표기, nav 링크
+# 경쟁사 비교: 표, peers.txt의 회사 이름, 기간 표기, nav 링크
 peers=$(awk '/<section id="peers"/,/<\/section>/' "$f")
 echo "$peers" | grep -q '<table' || bad "경쟁사 비교에 표(table) 없음"
+peer_list=$(awk -v n="$(basename "$f")" '$1 == n { $1 = ""; print }' "$(dirname "$0")/peers.txt" 2>/dev/null)
+[ -n "$peer_list" ] || bad "peers.txt에 $(basename "$f") 경쟁사 목록 없음"
 peers_miss=""
-for co in Alphabet Microsoft Amazon Meta Oracle; do echo "$peers" | grep -q "$co" || peers_miss="$peers_miss $co"; done
+for co in $peer_list; do echo "$peers" | grep -q "$co" || peers_miss="$peers_miss $co"; done
 [ -z "$peers_miss" ] || bad "경쟁사 비교에 회사 이름 없음:$peers_miss"
 echo "$peers" | grep -q '기간:' || bad "경쟁사 비교 기간 표기 없음"
 awk '/<nav/,/<\/nav>/' "$f" | grep -q 'href="#peers"' || bad "nav에 #peers 링크 없음"
